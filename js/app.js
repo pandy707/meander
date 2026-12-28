@@ -6,9 +6,9 @@
   const PTABS = [['partner', 'Now'], ['ideas', 'Ideas'], ['plearn', 'Learn'], ['pmore', 'More']];
   // On a partner's phone only these screens exist. Everything else leads to the first one.
   const PPARENT = { partner: null, ideas: null, plearn: null, pmore: null, take: 'partner', lesson: 'plearn', help: 'plearn', look: 'pmore', lock: 'pmore' };
-  const PARENT = { share: 'more', helps: 'share', widget: 'more', setup: 'widget', partner: 'more', ideas: 'partner', plearn: 'partner', take: 'partner',  cycles: 'more', period: 'more', guess: 'today', about: 'more', look: 'more', track: 'more', lock: 'more', backup: 'more', help: 'learn', lesson: 'learn', insights: 'today', reminders: 'more' };
+  const PARENT = { share: 'more', helps: 'share', widget: 'more', setup: 'widget', partner: 'more', ideas: 'partner', plearn: 'partner', take: 'partner', cycles: 'more', period: 'more', guess: 'today', about: 'more', look: 'more', track: 'more', lock: 'more', backup: 'more', help: 'learn', lesson: 'learn', insights: 'today', reminders: 'more' };
   const TRIES = 6; // two windows can save at the same moment more than once
-  const BUILD = '2558845e96ed'; // written by tools/stamp.js, the same in index.html, app.js and store.js
+  const BUILD = '83993cc743f3'; // written by tools/stamp.js, the same in index.html, app.js and store.js
   M.screens ||= {};
   // Each open page is a window with its own name. It holds a browser lock with that name for as long as it is open, so others can see that.
   const WIN = M.newId(), LOCK = 'meander-window-'; let alive = null; // null: this browser can't tell
@@ -35,8 +35,10 @@
     async write(...args) { A.saving++; try { return await A.save(...args); } finally { A.saving--; } },
     async save(changes, again) {
       try { await S.write(changes); } catch (e) {
-        if (e.message === 'stale') { await new Promise(r => setTimeout(r, Math.random() * 150)); await A.reload(); const more = !A.locked && again?.(); if (more) return more; if (!A.locked) M.toast('Another window of this app saved something first. I kept that. Please look, and do your last change again.'); return false; }
-        console.warn(e); await A.reload().catch(() => {});
+        const stale = e.message === 'stale'; if (stale) await new Promise(r => setTimeout(r, Math.random() * 150));
+        const read = await A.reload().then(() => true, x => { console.warn(x); return false; });
+        if (stale && read) { const more = !A.locked && again?.(); if (more) return more; if (!A.locked) M.toast('Another window of this app saved something first. I kept that. Please look, and do your last change again.'); return false; }
+        console.warn(e);
         if (!A.locked && !M.halves.full) M.toast('That could not be saved. Your device may be full. Please try again.'); // else the line at the top already says it
         return false;
       }
@@ -84,7 +86,7 @@
     },
     show() {
       A.typed(); M.flushNote?.(); A.mine = null; A.day = A.today; // what is half typed stays on the list
-      const [name, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
+      const [name, arg] = location.hash.slice(1).split('/');
       A.route = { name: M.screens[name] ? name : 'today', arg: arg || null };
       if (M.isPartner() && !Object.hasOwn(PPARENT, A.route.name)) A.route.name = 'partner'; else if (!M.isPartner() && A.route.name === 'pmore') A.route.name = 'more';
       if (A.route.name === 'hello' && A.data.settings.welcomed) A.route.name = 'today';
@@ -272,6 +274,7 @@
       await S.open(() => fail('One moment', 'Opening your data takes a bit longer. Please wait.'));
       S.onOtherTab = () => { if (A.locked) return; M.flushNote?.(); A.reload(); }; // what is half typed is saved first, on top of the newer data if that is safe
       S.onLock = () => A.lockNow();
+      S.onGone = () => (performance.now() > 10000 ? location.reload() : fail('One moment', 'The browser closed your data. Please open it again.')); // right after opening: don't go round in circles
       S.onOld = () => fail('This app was updated', 'It is open in another window with a newer version. Please open it again here.');
       const lock = await S.lockInfo();
       // The part below still runs when locked: a new version must be offered on the lock screen too.

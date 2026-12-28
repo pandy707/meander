@@ -13,7 +13,7 @@
       h('p', { class: 'note' }, M.icon('lock', 20), h('span', {}, 'What you save stays on this device. No account, and nothing is sent anywhere.')),
       M.button('Let\'s start', next, 'main wide'), M.button('I am here for my partner', async () => { await A.set({ role: 'partner', welcomed: true }, true); A.go('partner'); A.show(); M.coach.start('partner'); }, 'wide'), M.button('I have a backup file', () => A.go('backup'), 'quiet wide')],
     () => [h('h1', { tabindex: '-1' }, 'What should I call you?'), h('p', {}, 'Only shown here in the app. You can leave it empty.'),
-      h('input', { type: 'text', maxlength: 40, value: A.data.settings.name, 'data-k': 'name', id: 'name', 'aria-label': 'Your name', autocomplete: 'off', placeholder: 'A name or nickname', onchange: e => A.set({ name: e.target.value.trim() }) }), M.button('Next', next, 'main wide')],
+      h('input', { type: 'text', maxlength: 40, value: A.data.settings.name, 'data-k': 'name', id: 'name', 'aria-label': 'Your name', autocomplete: 'off', placeholder: 'A name or nickname', onchange: e => A.set({ name: e.target.value.trim() }, true) }), M.button('Next', next, 'main wide')],
     () => {
       last ||= blank(); const set = p => { Object.assign(last, p); error = ''; A.render(); }, many = A.data.periods.length;
       const save = () => {

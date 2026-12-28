@@ -15,21 +15,23 @@
       M.card({ class: 'flat' }, M.link('Put it on your Home Screen', null, () => A.go('help', 'install')), M.link('iPhone widget', 'See your cycle on your Home Screen', () => A.go('widget'), { 'data-t': 'widgetlink' }))];
   };
 
-  const pick = v => A.set({ ...M.pickSituation(A.data.settings, v, A.today), tips: A.data.settings.tips.filter(t => t !== 'pause-' + v) });
+  // Today asks for the day of a change. Once that is answered or changed here, a day half typed there belongs to nothing.
+  const answered = () => { for (const e of M.halves.waiting()) if (e.at === 'today') M.halves.drop(M.halves.take(e.id)); };
+  const pick = v => { answered(); A.set({ ...M.pickSituation(A.data.settings, v, A.today), tips: A.data.settings.tips.filter(t => t !== 'pause-' + v) }); };
   M.situationChoice = label => { const now = A.data.settings.situation; return M.choice('sit', label, Object.entries(M.situations).filter(([k]) => k !== 'after' || now === 'after'), now, pick); };
   // The day of the change. Cycles that started before it are not used. No redraw while a date is typed.
   M.sinceField = () => {
     const f = A.data.settings.fresh, ask = f && f.why === A.data.settings.situation && M.changes[f.why].since;
-    return ask && M.field(ask, M.dateField('since', ask, f.from, v => { if (D.valid(v) && v <= A.today) { const { ask: _, ...rest } = A.data.settings.fresh; A.set({ fresh: { ...rest, from: v } }, true); } }, { max: A.today }), 'About is fine. I only learn from cycles that start on this day or later.');
+    return ask && M.field(ask, M.dateField('since', ask, f.from, v => { if (D.valid(v) && v <= A.today) { answered(); const { ask: _, ...rest } = A.data.settings.fresh; A.set({ fresh: { ...rest, from: v } }, true); } }, { max: A.today }), 'About is fine. I only learn from cycles that start on this day or later.');
   };
   M.screens.about = () => {
     const s = A.data.settings, pause = s.pauses.find(p => p.to === null);
     // Paused and turned on again the same day, like by mistake: as if it never happened.
     const resume = () => A.set({ pauses: pause.from === A.today ? s.pauses.filter(p => p !== pause) : s.pauses.map(p => (p === pause ? { ...p, to: D.max(A.today, p.from) } : p)) });
     return [M.head('About me'),
-      M.card({}, M.field('Name', h('input', { type: 'text', maxlength: 40, value: s.name, 'data-k': 'name', autocomplete: 'off', onchange: e => A.set({ name: e.target.value.trim() }) }), 'Only shown here in the app.')),
+      M.card({}, M.field('Name', h('input', { type: 'text', maxlength: 40, value: s.name, 'data-k': 'name', autocomplete: 'off', onchange: e => A.set({ name: e.target.value.trim() }, true) }), 'Only shown here in the app.')),
       M.card({}, M.situationChoice('Is one of these true right now?'), M.sinceField(),
-        M.undoChange(s) && M.button('That was a mistake', async () => { if (await M.confirm('Use your older cycles again?', 'Do this only if nothing changed for your body. I go back to what was picked before.', 'Yes, go back')) A.set(M.undoChange(A.data.settings)); }, 'quiet')),
+        M.undoChange(s) && M.button('That was a mistake', async () => { if (await M.confirm('Use your older cycles again?', 'Do this only if nothing changed for your body. I go back to what was picked before.', 'Yes, go back')) { answered(); A.set(M.undoChange(A.data.settings)); } }, 'quiet')),
       M.card({}, h('h2', {}, 'Guesses'), h('p', {}, pause ? `Paused since ${D.full(pause.from)}. You can still save everything.` : M.summary(A.data, A.today).fresh ? M.freshLine(M.summary(A.data, A.today).fresh) + (M.testLine(A.data) ? ' ' + M.testLine(A.data) : '') : 'On. You can pause them if they don\'t fit you now.'),
         pause ? M.button('Turn guesses on again', resume, 'main') : M.button('Pause guesses', () => A.set({ pauses: [...s.pauses, { from: A.today, to: null, why: M.pausable[s.situation] ? s.situation : null }], tips: [...new Set([...s.tips, 'pause-' + s.situation])] })))];
   };
@@ -156,7 +158,9 @@
     m.data.settings = { ...m.data.settings, welcomed: true, created: m.data.settings.created || A.today, lastBackup: D.max(m.data.settings.lastBackup || got.made || A.today, got.made && got.made <= A.today ? got.made : '') };
     try { await busy('One moment...', () => S.replace(m.data)); } catch (e) { if (e.message === 'stale') await A.reload(); return M.toast(e.message === 'stale' ? OTHER : 'That could not be saved. Nothing was changed.'); }
     if (A.locked) return; // locked from another window in the meantime. The backup is in.
-    A.data = m.data; A.version++; A.askChange(); A.look(); A.go('today'); A.render();
+    const { why } = A.data.settings.fresh || {}; A.data = m.data; A.version++; A.askChange();
+    const f = A.data.settings.fresh; if (!f?.ask || f.why !== why) answered();
+    A.look(); A.go('today'); A.render();
     M.toast(m.keptMine ? `Done. ${m.keptMine} period${m.keptMine === 1 ? '' : 's'} did not fit with yours and ${m.keptMine === 1 ? 'was' : 'were'} left out.` : 'Done. Everything is back.');
   };
   const askPass = box => M.sheet('This backup is locked', close => {

@@ -14,9 +14,9 @@
     craving: { sweet: 'Sweet', salty: 'Salty', carbs: 'Bread and pasta', spicy: 'Spicy', hungry: 'More hungry', nohunger: 'Less hungry' },
     discharge: { none: 'None', sticky: 'Sticky', creamy: 'Creamy', stretchy: 'Clear and stretchy', watery: 'Watery', unusual: 'Not usual for me' },
   };
-  // The groups on the log screen that a person can hide. Bleeding always stays.
   // Cards with a "None of these" answer. Without it, a card that was left empty says nothing at all.
   T.noneOf = ['pain', 'body', 'craving', 'custom'];
+  // The groups on the log screen that a person can hide. Bleeding always stays.
   T.groups = { pain: 'Pain', body: 'Body', mood: 'Mood', energy: 'Energy', sleep: 'Sleep', skin: 'Skin', craving: 'Food cravings', discharge: 'Discharge', custom: 'My own', note: 'Note' };
   M.situations = {
     none: 'None of these',
@@ -181,7 +181,7 @@
     // Partner Mode. role: whose side this app opens on. helps: her list. shared: the last share made here. got: a share taken in. gotOver: when one ran out.
     role: 'me', helps: [], shared: null, got: null, gotOver: null,
     // The iPhone widget: what shows, how it looks, and what was last copied over (js/core/widget.js).
-    widget: { show: [], open: false, lock: false, color: 'plum', look: 'auto', river: true, sent: null, sentOn: null },
+    widget: M.widgetEmpty(),
   });
   M.cleanSettings = raw => {
     const v = M.defaultSettings();

@@ -50,7 +50,6 @@
       return { t, score: use.reduce((n, w) => n + (q.includes(w) ? 3 : a.includes(w) ? 1 : 0), 0) };
     }).filter(x => x.score).sort((x, y) => y.score - x.score).map(x => x.t);
   };
-  M.findHelp = words => look(words, M.help);
   // Help and Academy together.
   M.findAll = words => look(words, [...M.academyOrder.map(id => { const l = M.academy[id]; return { type: 'read', id, q: l.title, w: l.words, a: l.pages.flatMap(p => p.slice(1)) }; }), ...M.help, ...M.partnerOrder.map(id => { const l = M.partnerLessons[id]; return { type: 'read', id, q: l.title, w: l.words + ' partner', a: l.pages.flatMap(p => p.slice(1)) }; })]);
 })(globalThis.Meander ||= {});

@@ -2,7 +2,7 @@
 (function (M) {
   'use strict';
   const D = M.dates, P = M.periods, T = M.track, h = M.h, A = M.app;
-  let month = null, picked = null; M.onLock.push(() => { month = picked = null; });
+  let month = null, picked = null, visit = -1, day = null; M.onLock.push(() => { month = picked = null; });
 
   M.weekStart = () => {
     const w = A.data.settings.weekStart; if (w != null) return w;
@@ -26,6 +26,8 @@
   };
 
   M.screens.calendar = arg => {
+    if (visit !== A.visit && day !== A.today) { month = picked = null; day = A.today; } // opened again on a new day: start at today
+    visit = A.visit;
     if (D.valid(arg)) { if (picked !== arg) { picked = arg; month = arg.slice(0, 7); } } else { picked ||= A.today; month ||= A.today.slice(0, 7); }
     const data = A.data, today = A.today, g = M.predict(data, today), start = M.weekStart();
     const windows = g.next ? [g.next, ...g.more] : [];
@@ -38,7 +40,7 @@
       const same = x => x && x.slice(0, 7) === d.slice(0, 7);
       const cls = ['day', p && 'on', p && (d === p.start || !same(D.add(d, -1))) && 'first', p && (!same(D.add(d, 1)) || !P.on(D.add(d, 1), data, today)) && 'last', maybe && 'maybe', d === today && 'today', d > today && 'future'].filter(Boolean).join(' ');
       return h('button', { type: 'button', class: cls, 'data-k': 'd' + d, 'data-d': d, 'aria-label': say, 'aria-pressed': String(d === picked), onclick: () => pick(d) }, h('b', {}, String(Number(d.slice(8)))),
-        h('span', { class: 'marks' }, !p && day?.flow && day.flow !== 'none' && h('i', { class: 'm-spot' }), day && !M.isEmptyDay({ ...day, flow: undefined }) && Object.keys(day).some(k => !['date', 'updated', 'flow', 'bleed'].includes(k)) && h('i', { class: 'm-log' }), likely && h('i', { class: 'm-likely' })));
+        h('span', { class: 'marks' }, !p && day?.flow && day.flow !== 'none' && h('i', { class: 'm-spot' }), day && Object.keys(day).some(k => !['date', 'updated', 'flow', 'bleed'].includes(k)) && h('i', { class: 'm-log' }), likely && h('i', { class: 'm-likely' })));
     };
     const names = Array.from({ length: 7 }, (_, i) => D.add('2023-01-01', i + start)); // 2023-01-01 was a Sunday
     const p = P.on(picked, data, today), words = M.dayWords(data.days[picked]), future = picked > today, bleed = P.bleedQuestion(data, picked, today);

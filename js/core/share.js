@@ -8,7 +8,7 @@
   const FEEL = M.shareFeel = { ...T.pain, ...T.body, low: 'Low energy', badsleep: 'Slept badly', ...T.mood };
   const HELPS = M.shareHelps = { '#pad': 'A heating pad', '#tea': 'A warm drink', '#food': 'Something easy to eat', '#quiet': 'Quiet time', '#space': 'Some space', '#hug': 'A hug', '#chores': 'Help with chores', '#walk': 'A short walk together', '#ask': 'Being asked first' };
   const ASKS = M.shareAsks = { '#apad': 'Heating pad please', '#aspace': 'Space today', '#ahug': 'A hug please', '#adinner': 'Could you take care of dinner?', '#achores': 'Could you do the chores today?', '#aquiet': 'A quiet evening please' };
-  const WHERE = { period: 1, soon: 1, between: 1, late: 1 }, MAXDAYS = 14, LASTS = M.shareLasts = [1, 3, 7, 14], LINE = 60;
+  const WHERE = { period: 1, soon: 1, between: 1, late: 1 }, MAXDAYS = 14, LASTS = [1, 3, 7, 14], LINE = 60;
   M.shareLine = x => HELPS[x] || ASKS[x] || x;
   M.cleanLines = (raw, known, max = 12) => (Array.isArray(raw) ? [...new Set(raw.filter(x => typeof x === 'string').map(x => x.replace(/\s+/g, ' ').trim().slice(0, LINE)).filter(x => x && (!x.startsWith('#') || Object.hasOwn(known, x))))].slice(0, max) : []);
 

@@ -13,9 +13,11 @@
   const save = async id => {
     if (busy.has(id)) return void busy.set(id, true);
     const e = H.get(id); if (!e || A.locked) return;
-    const date = e.at.slice(4), text = e.f.note || '', had = A.data.days[date]?.note || '', next = M.mergeNote(e.f.was || '', had, text); let ok = false;
-    busy.set(id, false); try { ok = next === had || await A.setDay(date, { note: next || null }, true); } finally { if (A.locked) busy.delete(id); }
+    const date = e.at.slice(4), text = e.f.note || '', had = A.data.days[date]?.note || '', next = M.mergeNote(e.f.was || '', had, text), box = A.data, before = box.days[date]; let ok = false;
+    busy.set(id, false); const job = next === had || A.setDay(date, { note: next || null }, true), put = box.days[date];
+    try { ok = await job; } finally { if (A.locked) busy.delete(id); }
     if (A.locked) return;
+    if (!ok && A.data === box && box.days[date] === put) before ? box.days[date] = before : delete box.days[date]; // not saved and not read again: else the next try would think it is done
     const now = H.get(id), on = A.mine === id && field(), again = busy.get(id);
     if (!ok) { busy.delete(id); if (!on) A.bringBack(); else if (now && on.value !== now.f.note) A.put(on, now.f.note); return A.halfLine(); } // still half typed, on the screen or on the list
     const saved = A.data.days[date]?.note || ''; let v = now?.f.note ?? text, was = text; // what was typed in the meantime goes on after what is saved now
@@ -70,7 +72,7 @@
       h('button', { type: 'button', class: 'row plain', onclick: () => A.go('track') }, h('span', { class: 'grow' }, 'Choose what I track'), M.icon('next', 20)),
     ];
   };
-  const savePeriod = M.savePeriod = p => {
+  const savePeriod = p => {
     const r = P.save(A.data, p, A.today);
     if (!r.ok) { M.toast(r.error); return false; }
     A.setPeriods(r.periods); return true;

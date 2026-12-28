@@ -4,7 +4,7 @@
 // With a passcode on, records are encrypted and even their names (the dates) are scrambled.
 (function (M) {
   'use strict';
-  M.storeBuild = '2558845e96ed'; // written by tools/stamp.js
+  M.storeBuild = '83993cc743f3'; // written by tools/stamp.js
   const NAME = 'meander', C = M.crypt;
   let db, key = null, namer = null, queue = Promise.resolve();
   let rev = null, reads = 0, lockId = null; // what this window last saw: the data's mark, how often it was read, and which lock it opened
@@ -54,13 +54,14 @@
     halves: () => inLine(async () => { const tx = db.transaction(['half', 'meta']), get = ask(tx.objectStore('half').getAll()), lock = await ask(tx.objectStore('meta').get('lock')); return idOf(lock) === lockId ? readHalves(get) : null; }),
     // For text that could not be saved when the app locks: kept in memory, but only as an envelope that needs the passcode.
     seal: v => C.sealWith(key, v), unseal: box => C.openWith(key, box),
-    onOtherTab: null, onLock: null,
+    onOtherTab: null, onLock: null, onGone: null,
     lockOthers() { S.channel?.postMessage('lock'); },
     async open(slow) {
       const r = indexedDB.open(NAME, 3); // 2: same shape as 1. 3: half typed text has its own place. The step makes windows that still run the old code let go of the data.
       r.onupgradeneeded = e => { if (e.oldVersion < 1) { r.result.createObjectStore('records'); r.result.createObjectStore('meta'); r.result.createObjectStore('aside', { autoIncrement: true }); } if (e.oldVersion < 3) r.result.createObjectStore('half'); };
       let late = false; db = await new Promise((ok, no) => { r.onsuccess = () => (late ? r.result.close() : ok(r.result)); r.onerror = () => no(r.error); setTimeout(() => { late = true; no(new Error('blocked')); }, 60000); setTimeout(() => { if (!db) slow?.(); }, 4000); });
       db.onversionchange = () => { db.close(); S.onOld?.(); };
+      db.onclose = () => S.onGone?.(); // not closed by us: an iPhone can do this while the app sleeps. Nothing can be read or saved after that
       if (globalThis.BroadcastChannel) { S.channel = new BroadcastChannel(NAME); S.channel.onmessage = e => (e.data === 'lock' ? S.onLock?.() : S.onOtherTab?.()); }
     },
     lockInfo: () => ask(db.transaction('meta').objectStore('meta').get('lock')),

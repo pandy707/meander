@@ -18,7 +18,7 @@
     },
     heard(what) {
       if (!now) return;
-      if (step().until === what) return setTimeout(C.next, what === 'saved' ? 700 : 150);
+      if (step().until === what) { const { id, i } = now; setTimeout(() => { if (now?.id === id && now.i === i) C.next(); }, what === 'saved' ? 700 : 150); return; }
       if (what.startsWith('route:')) C.draw(now.moving); // we came to a new page (which starts at its top): go to the marked part. Or they looked somewhere else: the card offers the way back
       now.moving = false;
     },
